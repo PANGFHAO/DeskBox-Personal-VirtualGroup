@@ -883,6 +883,8 @@
   "Settings.DoubleClick.Description": "關閉後按一下即可開啟",
   "Settings.ResizeSnap.Title": "格子吸附",
   "Settings.ResizeSnap.Description": "移動或調整格子大小時，自動對齊到螢幕邊緣及其他格子",
+  "Settings.SizeSnap.Title": "遠端寬高對齊",
+  "Settings.SizeSnap.Description": "調整格子大小時，寬度或高度可吸附到其他格子的尺寸（即使相隔很遠）；可單獨關閉。",
   "Settings.ResizeSnap.InfoTip.Title": "整體移動多個格子",
   "Settings.ResizeSnap.InfoTip.Description": "**按住 Ctrl**：拖動標題可整體移動目前顯示器上的格子。",
   "Settings.WidgetSnap.Spacing.Title": "格子間距",

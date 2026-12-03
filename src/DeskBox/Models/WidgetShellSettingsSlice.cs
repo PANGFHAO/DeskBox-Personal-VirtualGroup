@@ -95,7 +95,7 @@ public sealed class WidgetShellSettingsSlice
     /// clicked widget; <c>"Group"</c> raises all visible widgets together when
     /// any area of a widget is clicked.
     /// </summary>
-    public string DynamicClickRaiseScope { get; set; } = "Group";
+    public string DynamicClickRaiseScope { get; set; } = "Single";
 
     /// <summary>
     /// Whether dynamically layered widgets stay visible when Windows shows the desktop.
@@ -229,6 +229,12 @@ public sealed class WidgetShellSettingsSlice
     /// resizing widgets.
     /// </summary>
     public bool ResizeSnapEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Whether resizing the dragged width/height may snap to another
+    /// widget's width/height even when the two boxes are far apart on screen.
+    /// </summary>
+    public bool WidgetSizeSnapEnabled { get; set; } = true;
 
     /// <summary>
     /// Desired gap, in effective pixels, between adjacent snapped widgets.

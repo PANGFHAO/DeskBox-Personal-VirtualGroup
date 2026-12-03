@@ -15,6 +15,43 @@ public partial class WidgetViewModel
     public bool IsVirtualGroup => Config.IsVirtualGroup;
 
     /// <summary>
+    /// True when every path belongs to this widget's virtual references, so a
+    /// drag that started here is an in-box reorder rather than an import.
+    /// </summary>
+    public bool AreAllVirtualReferences(IReadOnlyList<string> paths)
+    {
+        if (!Config.IsVirtualGroup || paths.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (string path in paths)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return false;
+            }
+
+            string fullPath;
+            try
+            {
+                fullPath = Path.GetFullPath(path);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                return false;
+            }
+
+            if (!Config.FilePaths.Contains(fullPath, StringComparer.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Switches virtual group mode, persists it and reloads the item list from
     /// the matching source (referenced paths or the managed folder).
     /// </summary>
@@ -276,6 +313,26 @@ public partial class WidgetViewModel
         }
 
         VirtualGroupDesktopVisibility.SetHidden(_settingsService, stillReferenced, hidden: true);
+    }
+
+    /// <summary>
+    /// Places released desktop references at the drop point so the revealed
+    /// icons do not jump to Explorer's automatic slot.
+    /// </summary>
+    public void PlaceReleasedDesktopIcons(
+        IReadOnlyList<string> paths,
+        int screenX,
+        int screenY)
+    {
+        if (paths.Count == 0)
+        {
+            return;
+        }
+
+        _organizerService.DesktopIconPositions?.PlaceDesktopIconsAtPointAsync(
+            paths,
+            screenX,
+            screenY);
     }
 
     /// <summary>Keeps the stored reference in step with a physical rename.</summary>

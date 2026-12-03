@@ -1508,6 +1508,7 @@ public sealed partial class FileSurfaceContent
             ClearFolderDropTarget();
             ClearLaunchDropTarget();
             if (!string.IsNullOrWhiteSpace(ViewModel.CurrentFolderPath) &&
+                !ViewModel.AreAllVirtualReferences(session.SourcePaths) &&
                 !AreAllSourcesAlreadyInDestinationLexically(
                     session.SourcePaths,
                     ViewModel.CurrentFolderPath))
@@ -1621,6 +1622,7 @@ public sealed partial class FileSurfaceContent
         CancelFolderNavigationSpringBack();
 
         if (!string.IsNullOrWhiteSpace(ViewModel.CurrentFolderPath) &&
+            !ViewModel.AreAllVirtualReferences(session.SourcePaths) &&
             !AreAllSourcesAlreadyInDestinationLexically(
                 session.SourcePaths,
                 ViewModel.CurrentFolderPath))
@@ -3067,11 +3069,39 @@ public sealed partial class FileSurfaceContent
                 break;
 
             case ElevatedDragTargetRoute.OutboundExternal:
+                bool outboundVirtual = ViewModel.IsVirtualGroup &&
+                    ViewModel.AreAllVirtualReferences(session.SourcePaths);
+                if (outboundVirtual)
+                {
+                    // Explorer copies must not inherit the managed
+                    // Hidden|System pair.
+                    VirtualGroupDesktopVisibility.ClearForDrag(
+                        _settingsService,
+                        session.SourcePaths);
+                }
+
                 bool outboundMoved = await ExecuteElevatedOutboundDropAsync(
                     session,
                     releaseX,
                     releaseY);
-                if (outboundMoved)
+                if (outboundVirtual)
+                {
+                    string[] missing = session.SourcePaths
+                        .Where(path => !File.Exists(path) && !Directory.Exists(path))
+                        .ToArray();
+                    if (missing.Length > 0)
+                    {
+                        ViewModel.ReleaseVirtualPaths(missing);
+                        UpdateEmptyState();
+                    }
+                    else
+                    {
+                        // Copies leave the references in place; re-apply the
+                        // attributes the drag start stripped.
+                        ViewModel.RefreshVirtualHiddenState(session.SourcePaths);
+                    }
+                }
+                else if (outboundMoved)
                 {
                     await ReconcileElevatedMovedOutPathsAsync(
                         session.SourcePaths,
@@ -3265,6 +3295,19 @@ public sealed partial class FileSurfaceContent
                     IsUnsafeFolderDrop(sourcePaths, destinationFolder))
                 {
                     return T("Widget.CannotMoveToFolder");
+                }
+
+                bool virtualReleaseToDesktop =
+                    target.Kind == ElevatedOutboundTargetKind.Desktop &&
+                    ViewModel.IsVirtualGroup &&
+                    ViewModel.AreAllVirtualReferences(sourcePaths) &&
+                    sourcePaths.All(VirtualGroupDesktopVisibility.IsOnDesktop);
+                if (virtualReleaseToDesktop)
+                {
+                    // The originals already live on the desktop; the drag only
+                    // releases the references and reveals their icons.
+                    canDrop = true;
+                    return T("Widget.MoveBackToDesktop");
                 }
 
                 if (AreAllSourcesAlreadyInDestinationLexically(
@@ -3508,6 +3551,20 @@ public sealed partial class FileSurfaceContent
                 Environment.TickCount64))
         {
             target = session.CachedOutboundTarget;
+        }
+
+        if (target.Kind == ElevatedOutboundTargetKind.Desktop &&
+            ViewModel.IsVirtualGroup &&
+            ViewModel.AreAllVirtualReferences(validPaths) &&
+            validPaths.All(VirtualGroupDesktopVisibility.IsOnDesktop))
+        {
+            // Virtual references are already desktop files: dropping on the
+            // desktop releases them instead of copying a duplicate.
+            ViewModel.ReleaseVirtualPaths(validPaths);
+            ViewModel.PlaceReleasedDesktopIcons(validPaths, screenX, screenY);
+            UpdateEmptyState();
+            DesktopToastHudService.Shared.HideIfMatchingHint("drag-out-modifier-tip");
+            return false;
         }
 
         switch (target.Kind)

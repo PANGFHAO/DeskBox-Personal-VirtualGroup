@@ -311,9 +311,69 @@ public sealed class DesktopIconPositionService
         }
     }
 
-    internal void ForgetEntriesInBackground(IEnumerable<string> paths)
+    /// <summary>
+    /// Places just-revealed desktop entries at the pointer's drop point so the
+    /// icon lands where the user released it instead of Explorer's auto slot.
+    /// Explorer still snaps to its grid when "align icons to grid" is on; with
+    /// auto-arrange enabled the OS ignores explicit positions entirely.
+    /// </summary>
+    internal Task PlaceDesktopIconsAtPointAsync(
+        IReadOnlyList<string> desktopPaths,
+        int screenX,
+        int screenY)
     {
-        string[] snapshot = paths
+        if (desktopPaths is null || desktopPaths.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        string[] normalized = desktopPaths
+            .Select(DesktopIconPositionLedgerStore.NormalizePath)
+            .Where(path => path is not null && IsDirectDesktopEntry(path))
+            .Select(static path => path!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (normalized.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return Task.Run(() =>
+        {
+            try
+            {
+                if (!DesktopIconPositionInterop.TryGetDesktopIconPointFromScreen(
+                        screenX,
+                        screenY,
+                        out DesktopIconPoint anchor,
+                        out int spacingX,
+                        out int spacingY))
+                {
+                    return;
+                }
+
+                var desired = new Dictionary<string, DesktopIconPoint>(
+                    StringComparer.OrdinalIgnoreCase);
+                const int columns = 4;
+                for (int index = 0; index < normalized.Length; index++)
+                {
+                    desired[normalized[index]] = new DesktopIconPoint(
+                        anchor.X + (index % columns) * spacingX,
+                        anchor.Y + (index / columns) * spacingY);
+                }
+
+                _backend.TryRestoreDesktopPositions(desired);
+            }
+            catch (Exception ex)
+            {
+                App.LogVerbose(
+                    $"[DesktopIconPosition] Drop-point placement skipped: {ex.Message}");
+            }
+        });
+    }
+
+    internal void ForgetEntriesInBackground(IEnumerable<string> paths)
+    {        string[] snapshot = paths
             .Where(static path => !string.IsNullOrWhiteSpace(path))
             .ToArray();
         if (snapshot.Length == 0)

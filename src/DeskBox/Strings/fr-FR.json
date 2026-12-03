@@ -883,6 +883,8 @@
   "Settings.DoubleClick.Description": "Lorsqu'il est désactivé, un simple clic ouvre les éléments",
   "Settings.ResizeSnap.Title": "Alignement des widgets",
   "Settings.ResizeSnap.Description": "Aligne automatiquement pendant le déplacement ou le redimensionnement.",
+  "Settings.SizeSnap.Title": "Remote size alignment",
+  "Settings.SizeSnap.Description": "While resizing, the box width or height can snap to another box's size even when the two boxes are far apart. Can be turned off independently.",
   "Settings.ResizeSnap.InfoTip.Title": "Déplacer plusieurs widgets d’un coup",
   "Settings.ResizeSnap.InfoTip.Description": "**Maintenez Ctrl** : faites glisser une barre de titre pour déplacer ensemble tous les widgets de l’écran actuel.",
   "Settings.WidgetSnap.Spacing.Title": "Espacement des widgets",

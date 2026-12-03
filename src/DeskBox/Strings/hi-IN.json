@@ -883,6 +883,8 @@
   "Settings.DoubleClick.Description": "बंद होने पर, सिंगल-क्लिक आइटम खोलता है",
   "Settings.ResizeSnap.Title": "विजेट स्नैपिंग",
   "Settings.ResizeSnap.Description": "खींचते या आकार बदलते समय अपने आप स्नैप होता है।",
+  "Settings.SizeSnap.Title": "Remote size alignment",
+  "Settings.SizeSnap.Description": "While resizing, the box width or height can snap to another box's size even when the two boxes are far apart. Can be turned off independently.",
   "Settings.ResizeSnap.InfoTip.Title": "एक साथ कई विजेट खिसकाएँ",
   "Settings.ResizeSnap.InfoTip.Description": "**Ctrl दबाकर रखें**: शीर्षक पट्टी खींचकर मौजूदा डिस्प्ले के सभी विजेट एक साथ खिसकाए जा सकते हैं।",
   "Settings.WidgetSnap.Spacing.Title": "विजेट अंतराल",

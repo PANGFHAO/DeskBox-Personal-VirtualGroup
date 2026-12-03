@@ -217,7 +217,9 @@ public sealed class WidgetFileStackSettingsTests
     [Fact]
     public void NormalizeOverrides_PrunesOnlyOrphanedManualStackMetadata()
     {
-        var config = new WidgetConfig();
+        // Manual sort is the product default now; this contract covers the
+        // non-manual pruning path, so pin the mode explicitly.
+        var config = new WidgetConfig { SortMode = WidgetSortMode.Name };
         WidgetFileStackSettings.SetStackMemberOverrides(
             config,
             new Dictionary<string, List<string>>

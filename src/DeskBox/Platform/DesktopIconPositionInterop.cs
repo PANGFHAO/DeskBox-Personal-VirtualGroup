@@ -257,6 +257,39 @@ internal static unsafe partial class DesktopIconPositionInterop
             fallback: new HashSet<string>(StringComparer.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// Converts a screen point into the desktop list view's icon coordinate
+    /// space plus the current icon spacing, so a released file can be placed
+    /// where the pointer was dropped instead of Explorer's auto slot.
+    /// </summary>
+    internal static bool TryGetDesktopIconPointFromScreen(
+        int screenX,
+        int screenY,
+        out DesktopIconPoint point,
+        out int spacingX,
+        out int spacingY)
+    {
+        point = default;
+        spacingX = 0;
+        spacingY = 0;
+        nint listView = FindDesktopListViewWindow();
+        if (listView == 0)
+        {
+            return false;
+        }
+
+        var cursor = new Win32Helper.POINT { X = screenX, Y = screenY };
+        if (!Win32Helper.ScreenToClient(listView, ref cursor))
+        {
+            return false;
+        }
+
+        point = new DesktopIconPoint(cursor.X, cursor.Y);
+        spacingX = Math.Max(48, Win32Helper.GetSystemMetrics(38));
+        spacingY = Math.Max(48, Win32Helper.GetSystemMetrics(39));
+        return true;
+    }
+
     internal static bool IsPointWithinViewBounds(
         DesktopIconPoint point,
         int left,
@@ -1317,6 +1350,28 @@ internal static unsafe partial class DesktopIconPositionInterop
         }
 
         return 0;
+    }
+
+    private static nint FindDesktopListViewWindow()
+    {
+        nint progman = Win32Helper.FindWindow("Progman", null);
+        nint defView = progman != 0 ? FindDesktopDefViewChild(progman) : 0;
+        if (defView == 0)
+        {
+            nint worker = 0;
+            while ((worker = Win32Helper.FindWindowEx(0, worker, "WorkerW", null)) != 0)
+            {
+                defView = FindDesktopDefViewChild(worker);
+                if (defView != 0)
+                {
+                    break;
+                }
+            }
+        }
+
+        return defView == 0
+            ? 0
+            : Win32Helper.FindWindowEx(defView, 0, "SysListView32", null);
     }
 
     private static HashSet<string> BuildDirectoryAliasSet(

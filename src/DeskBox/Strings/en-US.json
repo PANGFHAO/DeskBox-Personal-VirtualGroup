@@ -883,6 +883,8 @@
   "Settings.DoubleClick.Description": "When off, single-click opens items",
   "Settings.ResizeSnap.Title": "Widget snapping",
   "Settings.ResizeSnap.Description": "Automatically align widgets to screen edges and other widgets when moving or resizing",
+  "Settings.SizeSnap.Title": "Remote size alignment",
+  "Settings.SizeSnap.Description": "While resizing, the box width or height snaps to another box's size even when far apart; boxes in the same row/column can still align edges. Can be turned off independently.",
   "Settings.ResizeSnap.InfoTip.Title": "Move many widgets at once",
   "Settings.ResizeSnap.InfoTip.Description": "**Hold Ctrl**: Drag a title bar to move every widget on the current display together.",
   "Settings.WidgetSnap.Spacing.Title": "Widget spacing",

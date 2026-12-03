@@ -883,6 +883,8 @@
   "Settings.DoubleClick.Description": "オフの場合、シングルクリックで開きます",
   "Settings.ResizeSnap.Title": "ウィジェットのスナップ",
   "Settings.ResizeSnap.Description": "移動やサイズ変更のときに自動的にスナップします。",
+  "Settings.SizeSnap.Title": "Remote size alignment",
+  "Settings.SizeSnap.Description": "While resizing, the box width or height can snap to another box's size even when the two boxes are far apart. Can be turned off independently.",
   "Settings.ResizeSnap.InfoTip.Title": "複数のウィジェットをまとめて移動",
   "Settings.ResizeSnap.InfoTip.Description": "**Ctrl を押しながら**：タイトルをドラッグすると、現在のディスプレイ上のすべてのウィジェットをまとめて移動できます。",
   "Settings.WidgetSnap.Spacing.Title": "ウィジェット間隔",

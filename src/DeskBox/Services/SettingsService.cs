@@ -589,7 +589,7 @@ public const int DefaultSearchMaxResults = 100;
         backgroundShell.WidgetAnimationEasingIntensity = WidgetAnimationEasingStandard;
         backgroundShell.WidgetAnimationStaggerEnabled = false;
         settings.WidgetLayerMode = WidgetLayerModeDynamic;
-        settings.WidgetShell.DynamicClickRaiseScope = DynamicClickRaiseScopeGroup;
+        settings.WidgetShell.DynamicClickRaiseScope = DynamicClickRaiseScopeSingle;
         settings.KeepWidgetsVisibleOnShowDesktop = true;
         settings.DisplayWidgetChromeMode = WidgetChromeModeOverlay;
         settings.InteractiveWidgetChromeMode = WidgetChromeModeStandard;
@@ -773,6 +773,7 @@ settings.WeatherRefreshIntervalMinutes = 60;
         settings.FileItemSystemContextMenuEnabled = false;
         settings.HideShortcutArrowOverlay = true;
         settings.ResizeSnapEnabled = true;
+        settings.WidgetSizeSnapEnabled = true;
         settings.WidgetSnapSpacing = DefaultWidgetSnapSpacing;
 settings.ShowListItemDetails = false;
 settings.ShowFileItemPathTooltips = true;
@@ -3447,8 +3448,8 @@ settings.FocusClickedWidgetOnRaise = false;
     {
         return value switch
         {
-            DynamicClickRaiseScopeSingle => DynamicClickRaiseScopeSingle,
-            _ => DynamicClickRaiseScopeGroup
+            DynamicClickRaiseScopeGroup => DynamicClickRaiseScopeGroup,
+            _ => DynamicClickRaiseScopeSingle
         };
     }
 

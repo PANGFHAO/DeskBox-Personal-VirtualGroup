@@ -21,7 +21,8 @@ internal readonly record struct WidgetSnapMatch(
     int ResolvedOrigin,
     IntPtr TargetWindowHandle,
     bool UsesSpacing,
-    int Delta);
+    int Delta,
+    bool IsSizeMatch = false);
 
 internal readonly record struct WidgetMoveSnapResult(
     RectInt32 Bounds,
@@ -90,7 +91,8 @@ internal static class WidgetSnapCalculator
         IReadOnlyList<WidgetSnapTarget> targets,
         RectInt32? workArea,
         int spacing,
-        int threshold)
+        int threshold,
+        bool requireSameAxisOverlap = false)
     {
         spacing = Math.Max(0, spacing);
         threshold = Math.Max(0, threshold);
@@ -102,7 +104,90 @@ internal static class WidgetSnapCalculator
             spacing,
             sourceEdge,
             threshold,
+            requireSameAxisOverlap,
             ref best);
+        return best?.Match;
+    }
+
+    /// <summary>
+    /// Matches the dragged dimension (width for Left/Right, height for
+    /// Top/Bottom) against other widgets' sizes, independent of where those
+    /// widgets sit on screen. This is the "remote size alignment" used while
+    /// resizing: a box can adopt a neighbor's width/height without touching
+    /// it or any screen edge.
+    /// </summary>
+    public static WidgetSnapMatch? ResolveSizeMatch(
+        RectInt32 proposedBounds,
+        WidgetSnapEdge sourceEdge,
+        IReadOnlyList<WidgetSnapTarget> targets,
+        int threshold)
+    {
+        threshold = Math.Max(0, threshold);
+        bool horizontal = sourceEdge is WidgetSnapEdge.Left or WidgetSnapEdge.Right;
+        int proposedSize = horizontal ? proposedBounds.Width : proposedBounds.Height;
+        SnapSizeCandidate? best = null;
+        foreach (WidgetSnapTarget target in targets)
+        {
+            RectInt32 other = target.Bounds;
+            int targetSize = horizontal ? other.Width : other.Height;
+            if (targetSize <= 0)
+            {
+                continue;
+            }
+
+            int delta = Math.Abs(proposedSize - targetSize);
+            if (delta > threshold)
+            {
+                continue;
+            }
+
+            int perpendicularCenterDistance = horizontal
+                ? Math.Abs(
+                    proposedBounds.Y + proposedBounds.Height / 2 -
+                    (other.Y + other.Height / 2))
+                : Math.Abs(
+                    proposedBounds.X + proposedBounds.Width / 2 -
+                    (other.X + other.Width / 2));
+            // Coordinate must be the dragged EDGE's target coordinate (the
+            // resize applier treats it as an edge position), derived from the
+            // adopted size; using the raw size here made the opposite edge
+            // jump to x≈width / y≈height.
+            int coordinate = sourceEdge switch
+            {
+                WidgetSnapEdge.Right => proposedBounds.X + targetSize,
+                WidgetSnapEdge.Left => proposedBounds.X + proposedBounds.Width - targetSize,
+                WidgetSnapEdge.Bottom => proposedBounds.Y + targetSize,
+                WidgetSnapEdge.Top => proposedBounds.Y + proposedBounds.Height - targetSize,
+                _ => 0
+            };
+            int resolvedOrigin = sourceEdge switch
+            {
+                WidgetSnapEdge.Left => coordinate,
+                WidgetSnapEdge.Top => coordinate,
+                WidgetSnapEdge.Right => proposedBounds.X,
+                WidgetSnapEdge.Bottom => proposedBounds.Y,
+                _ => 0
+            };
+            var candidate = new SnapSizeCandidate(
+                new WidgetSnapMatch(
+                    sourceEdge,
+                    sourceEdge,
+                    coordinate,
+                    resolvedOrigin,
+                    target.WindowHandle,
+                    UsesSpacing: false,
+                    delta,
+                    IsSizeMatch: true),
+                perpendicularCenterDistance);
+            if (best is null ||
+                candidate.Match.Delta < best.Value.Match.Delta ||
+                (candidate.Match.Delta == best.Value.Match.Delta &&
+                 candidate.PerpendicularCenterDistance < best.Value.PerpendicularCenterDistance))
+            {
+                best = candidate;
+            }
+        }
+
         return best?.Match;
     }
 
@@ -124,6 +209,7 @@ internal static class WidgetSnapCalculator
                 spacing,
                 WidgetSnapEdge.Left,
                 threshold,
+                requireSameAxisOverlap: false,
                 ref best);
             EvaluateEdgeCandidates(
                 source,
@@ -132,6 +218,7 @@ internal static class WidgetSnapCalculator
                 spacing,
                 WidgetSnapEdge.Right,
                 threshold,
+                requireSameAxisOverlap: false,
                 ref best);
         }
         else
@@ -143,6 +230,7 @@ internal static class WidgetSnapCalculator
                 spacing,
                 WidgetSnapEdge.Top,
                 threshold,
+                requireSameAxisOverlap: false,
                 ref best);
             EvaluateEdgeCandidates(
                 source,
@@ -151,6 +239,7 @@ internal static class WidgetSnapCalculator
                 spacing,
                 WidgetSnapEdge.Bottom,
                 threshold,
+                requireSameAxisOverlap: false,
                 ref best);
         }
 
@@ -182,6 +271,7 @@ internal static class WidgetSnapCalculator
         int spacing,
         WidgetSnapEdge sourceEdge,
         int threshold,
+        bool requireSameAxisOverlap,
         ref SnapCandidate? best)
     {
         foreach (WidgetSnapTarget target in targets)
@@ -192,6 +282,7 @@ internal static class WidgetSnapCalculator
                 spacing,
                 sourceEdge,
                 threshold,
+                requireSameAxisOverlap,
                 ref best);
         }
 
@@ -210,9 +301,28 @@ internal static class WidgetSnapCalculator
         int spacing,
         WidgetSnapEdge sourceEdge,
         int threshold,
+        bool requireSameAxisOverlap,
         ref SnapCandidate? best)
     {
         RectInt32 other = target.Bounds;
+        if (requireSameAxisOverlap)
+        {
+            // Side/width alignment only makes sense inside one column, and
+            // top/bottom alignment only inside one row. A staggered neighbor
+            // must not yank the dragged edge ("sudden wide jump").
+            bool overlaps = sourceEdge is WidgetSnapEdge.Left or WidgetSnapEdge.Right
+                ? IntervalsOverlap(
+                    source.X, source.X + source.Width,
+                    other.X, other.X + other.Width)
+                : IntervalsOverlap(
+                    source.Y, source.Y + source.Height,
+                    other.Y, other.Y + other.Height);
+            if (!overlaps)
+            {
+                return;
+            }
+        }
+
         int perpendicularGap = sourceEdge is WidgetSnapEdge.Left or WidgetSnapEdge.Right
             ? IntervalGap(source.Y, source.Y + source.Height, other.Y, other.Y + other.Height)
             : IntervalGap(source.X, source.X + source.Width, other.X, other.X + other.Width);
@@ -425,9 +535,20 @@ internal static class WidgetSnapCalculator
             : 0;
     }
 
+    private static bool IntervalsOverlap(
+        int firstStart,
+        int firstEnd,
+        int secondStart,
+        int secondEnd) =>
+        Math.Min(firstEnd, secondEnd) > Math.Max(firstStart, secondStart);
+
     private readonly record struct SnapCandidate(
         WidgetSnapMatch Match,
         int Priority,
         int PerpendicularGap,
+        int PerpendicularCenterDistance);
+
+    private readonly record struct SnapSizeCandidate(
+        WidgetSnapMatch Match,
         int PerpendicularCenterDistance);
 }

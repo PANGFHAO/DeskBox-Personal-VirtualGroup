@@ -23,6 +23,9 @@ public sealed class ResizeGuideOverlayService
 
     private const double SnapEngageThresholdDips = 8.0;
     private const double SnapReleaseThresholdDips = 12.0;
+    // Window rects of visually identical boxes can differ by a pixel after
+    // DPI rounding; same-size highlight expansion tolerates that.
+    private const int SameSizeHighlightTolerancePx = 2;
     private const double HighlightBandDips = 10.0;      // DIPs – edge glow band width
     private const double HighlightSlideDips = 8.0;      // DIPs – entry slide-out distance
     private const float TipFadeMinFraction = 0.03f;
@@ -47,6 +50,7 @@ public sealed class ResizeGuideOverlayService
     private int _sessionSnapSpacingPhysical;
     private int _sessionSnapEngageThresholdPhysical;
     private int _sessionSnapReleaseThresholdPhysical;
+    private bool _sessionSizeSnapEnabled;
     private WidgetSnapMatch? _currentDragHorizontalMatch;
     private WidgetSnapMatch? _currentDragVerticalMatch;
 
@@ -83,6 +87,8 @@ public sealed class ResizeGuideOverlayService
         _resizeSnapTargets.AddRange(GetOtherWidgetBounds(resizingWidgetHwnd));
         _resizeWorkAreaBounds = GetResizeWorkAreaBounds(resizingWidgetHwnd);
         ConfigureSessionSnapMetrics(resizingWidgetHwnd, resizingWidgetRoot);
+        _sessionSizeSnapEnabled =
+            App.Current?.SettingsService?.Settings.WidgetSizeSnapEnabled ?? true;
         IsActive = true;
 
         App.LogVerbose($"[ResizeGuide] BeginResize hwnd=0x{resizingWidgetHwnd.ToInt64():X}");
@@ -126,13 +132,25 @@ public sealed class ResizeGuideOverlayService
             WidgetSnapEdge sourceEdge = checkRight
                 ? WidgetSnapEdge.Right
                 : WidgetSnapEdge.Left;
+            // With remote size alignment enabled, widget edge snapping stays
+            // available only for targets in the same column (x overlap), so a
+            // staggered neighbor can no longer drag the width away.
             horizontalMatch = WidgetSnapCalculator.ResolveResizeEdge(
                 proposedBounds,
                 sourceEdge,
                 _resizeSnapTargets,
                 _resizeWorkAreaBounds,
                 _sessionSnapSpacingPhysical,
-                _sessionSnapEngageThresholdPhysical);
+                _sessionSnapEngageThresholdPhysical,
+                requireSameAxisOverlap: _sessionSizeSnapEnabled);
+            WidgetSnapMatch? sizeHorizontalMatch = _sessionSizeSnapEnabled
+                ? WidgetSnapCalculator.ResolveSizeMatch(
+                    proposedBounds,
+                    sourceEdge,
+                    _resizeSnapTargets,
+                    _sessionSnapEngageThresholdPhysical)
+                : null;
+            horizontalMatch = ResolveResizeMatch(horizontalMatch, sizeHorizontalMatch);
             if (horizontalMatch is { } match)
             {
                 int snappedWidth = checkRight
@@ -176,13 +194,24 @@ public sealed class ResizeGuideOverlayService
             WidgetSnapEdge sourceEdge = checkBottom
                 ? WidgetSnapEdge.Bottom
                 : WidgetSnapEdge.Top;
+            // Same rule as the width axis: height edges align with boxes in
+            // the same row (y overlap); staggered boxes only offer sizes.
             verticalMatch = WidgetSnapCalculator.ResolveResizeEdge(
                 proposedBounds,
                 sourceEdge,
                 _resizeSnapTargets,
                 _resizeWorkAreaBounds,
                 _sessionSnapSpacingPhysical,
-                _sessionSnapEngageThresholdPhysical);
+                _sessionSnapEngageThresholdPhysical,
+                requireSameAxisOverlap: _sessionSizeSnapEnabled);
+            WidgetSnapMatch? sizeVerticalMatch = _sessionSizeSnapEnabled
+                ? WidgetSnapCalculator.ResolveSizeMatch(
+                    proposedBounds,
+                    sourceEdge,
+                    _resizeSnapTargets,
+                    _sessionSnapEngageThresholdPhysical)
+                : null;
+            verticalMatch = ResolveResizeMatch(verticalMatch, sizeVerticalMatch);
             if (verticalMatch is { } matchToApply)
             {
                 if (checkBottom)
@@ -206,9 +235,10 @@ public sealed class ResizeGuideOverlayService
         // ── Update highlights ────────────────────────────────────────────
 
         var desired = new HashSet<(IntPtr Hwnd, SnapEdge Edge)>();
-        // A corner resize can snap on both axes — highlight both.
-        AddMatchHighlights(desired, _resizingWidgetHwnd, horizontalMatch);
-        AddMatchHighlights(desired, _resizingWidgetHwnd, verticalMatch);
+        // A corner resize can snap on both axes — highlight both. Size matches
+        // light the same side of EVERY widget sharing the adopted size.
+        AddResizeMatchHighlights(desired, horizontalMatch, snapped);
+        AddResizeMatchHighlights(desired, verticalMatch, snapped);
         SyncHighlights(desired);
 
         return snapped;
@@ -296,6 +326,29 @@ public sealed class ResizeGuideOverlayService
             workArea.Bottom - workArea.Top);
     }
 
+    /// <summary>
+    /// Picks the closer of an edge match (align a side/top/bottom with a
+    /// same-row/column neighbor or the screen) and a size match (adopt a
+    /// remote box's width/height). Ties prefer the edge so bottom/side
+    /// alignment stays predictable.
+    /// </summary>
+    private static WidgetSnapMatch? ResolveResizeMatch(
+        WidgetSnapMatch? edgeMatch,
+        WidgetSnapMatch? sizeMatch)
+    {
+        if (edgeMatch is not { } edge)
+        {
+            return sizeMatch;
+        }
+
+        if (sizeMatch is not { } size)
+        {
+            return edge;
+        }
+
+        return size.Delta < edge.Delta ? size : edge;
+    }
+
     private void ConfigureSessionSnapMetrics(IntPtr hwnd, FrameworkElement root)
     {
         double scale = Win32Helper.GetDpiScaleForWindow(hwnd, root.XamlRoot);
@@ -346,6 +399,40 @@ public sealed class ResizeGuideOverlayService
                 ? _resizingWidgetRoot
                 : App.Current?.WidgetManager?.GetWidgetRootElementByHandle(key.Hwnd);
             ShowHighlight(key.Hwnd, root, key.Edge);
+        }
+    }
+
+    private void AddResizeMatchHighlights(
+        HashSet<(IntPtr Hwnd, SnapEdge Edge)> desired,
+        WidgetSnapMatch? match,
+        RectInt32 snappedBounds)
+    {
+        AddMatchHighlights(desired, _resizingWidgetHwnd, match);
+        if (match is not { } snapMatch)
+        {
+            return;
+        }
+
+        // Highlight the same side of EVERY box whose width/height equals the
+        // final resized dimension, whatever match type produced it (size
+        // adoption or an edge alignment that happens to land on the size).
+        bool horizontal = snapMatch.SourceEdge is WidgetSnapEdge.Left or WidgetSnapEdge.Right;
+        int finalSize = horizontal ? snappedBounds.Width : snappedBounds.Height;
+        if (finalSize <= 0)
+        {
+            return;
+        }
+
+        SnapEdge overlayEdge = ToOverlayEdge(snapMatch.SourceEdge);
+        foreach (WidgetSnapTarget target in _resizeSnapTargets)
+        {
+            int size = horizontal ? target.Bounds.Width : target.Bounds.Height;
+            if (size > 0 &&
+                Math.Abs(size - finalSize) <= SameSizeHighlightTolerancePx &&
+                target.WindowHandle != IntPtr.Zero)
+            {
+                desired.Add((target.WindowHandle, overlayEdge));
+            }
         }
     }
 

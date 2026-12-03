@@ -52,7 +52,7 @@ public sealed partial class InteractionSettingsViewModel : ObservableObject
     private string[]? _cachedLayerModeNames;
     private string[]? _cachedClickRaiseScopeNames;
     private string _layerMode = WidgetLayerModes.Dynamic;
-    private string _clickRaiseScope = DynamicClickRaiseScopes.Group;
+    private string _clickRaiseScope = DynamicClickRaiseScopes.Single;
     private string _fileOpenMethod = FileOpenMethods.SingleClick;
     private string _showDesktopBehavior = ShowDesktopBehaviors.HideWithWindows;
     private bool _fileItemContextMenuEnabled;
@@ -314,6 +314,19 @@ public sealed partial class InteractionSettingsViewModel : ObservableObject
     public string SnapSpacingText => $"{SnapSpacing:0.#} px";
 
     [ObservableProperty]
+    public partial bool SizeSnapEnabled { get; set; } = true;
+
+    partial void OnSizeSnapEnabledChanged(bool value)
+    {
+        if (_isSyncingPresentation)
+        {
+            return;
+        }
+
+        _settings.SetWidgetSizeSnapEnabled(value);
+    }
+
+    [ObservableProperty]
     public partial bool HotkeyEnabled { get; set; }
 
     partial void OnHotkeyEnabledChanged(bool value)
@@ -374,6 +387,7 @@ public sealed partial class InteractionSettingsViewModel : ObservableObject
             ClickRaiseScope = snapshot.ClickRaiseScope;
             SnapEnabled = snapshot.SnapEnabled;
             SnapSpacing = snapshot.SnapSpacing;
+            SizeSnapEnabled = snapshot.SizeSnapEnabled;
             FileOpenMethod = snapshot.DoubleClickToOpen
                 ? FileOpenMethods.DoubleClick
                 : FileOpenMethods.SingleClick;

@@ -102,5 +102,42 @@ public sealed partial class FileSurfaceContent
         panel.Orientation = Orientation.Horizontal;
         panel.ItemWidth = ViewModel.IconCellWidth;
         panel.ItemHeight = ViewModel.IconCellHeight;
+        ApplyIconGridHorizontalCentering();
+    }
+
+    /// <summary>
+    /// Centers the icon grid block horizontally inside the widget. The wrap
+    /// panel itself packs from the left, so the leftover width of the last
+    /// column is folded into a symmetric left padding; reorder previews and
+    /// post-drop layouts keep the same padding.
+    /// </summary>
+    private void ApplyIconGridHorizontalCentering()
+    {
+        if (_isDisposed || ViewModel.IsListMode)
+        {
+            return;
+        }
+
+        double width = ItemsGrid.ActualWidth;
+        double cellWidth = ViewModel.IconCellWidth;
+        if (width <= 0 || cellWidth <= 0)
+        {
+            return;
+        }
+
+        int columns = Math.Max(1, (int)Math.Floor(width / cellWidth));
+        double leftover = width - (columns * cellWidth);
+        double leftPadding = leftover > 1 ? Math.Round(leftover / 2) : 0;
+        Thickness current = ItemsGrid.Padding;
+        if (Math.Abs(current.Left - leftPadding) < 0.5)
+        {
+            return;
+        }
+
+        ItemsGrid.Padding = new Thickness(
+            leftPadding,
+            current.Top,
+            0,
+            current.Bottom);
     }
 }

@@ -61,7 +61,8 @@ public readonly record struct InteractionSettingsSnapshot(
     bool ShowHoverButtons,
     string WidgetHoverButtonActions,
     bool IdleWorkingSetTrimEnabled,
-    bool ImmediateHiddenWorkingSetTrimEnabled);
+    bool ImmediateHiddenWorkingSetTrimEnabled,
+    bool SizeSnapEnabled);
 
 /// <summary>
 /// Settings-page writes for the interaction section: autostart reflection,
@@ -94,7 +95,8 @@ public sealed record InteractionPresentationSettings(
     double SnapSpacing,
     bool DoubleClickToOpen,
     bool KeepWidgetsVisibleOnShowDesktop,
-    bool FileItemContextMenuEnabled);
+    bool FileItemContextMenuEnabled,
+    bool SizeSnapEnabled);
 
 /// <summary>
 /// Immutable presentation snapshot of the global-hotkey card, computed by
@@ -130,6 +132,7 @@ public interface IInteractionSettings
     void SetFileItemSystemContextMenuEnabled(bool value);
 
     void SetResizeSnapEnabled(bool value);
+    void SetWidgetSizeSnapEnabled(bool value);
     void SetWidgetSnapSpacing(double value);
 
     void SetKeepWidgetsVisibleOnShowDesktop(bool value);

@@ -205,7 +205,7 @@ public sealed class WidgetConfig
     public string? ManagedFolderName { get; set; }
 
     /// <summary>How items are sorted in this widget.</summary>
-    public WidgetSortMode SortMode { get; set; } = WidgetSortMode.Name;
+    public WidgetSortMode SortMode { get; set; } = WidgetSortMode.Manual;
 
     /// <summary>Whether the sort order is descending.</summary>
     public bool SortDescending { get; set; }

@@ -49,7 +49,8 @@ public sealed class InteractionSettingsCoordinator : IInteractionSettings
             shell.ShowHoverButtons,
             shell.WidgetHoverButtonActions,
             performance.IdleWorkingSetTrimEnabled,
-            performance.ImmediateHiddenWorkingSetTrimEnabled);
+            performance.ImmediateHiddenWorkingSetTrimEnabled,
+            shell.WidgetSizeSnapEnabled);
     }
 
     public InteractionPresentationSettings ReadInteractionPresentation()
@@ -62,7 +63,8 @@ public sealed class InteractionSettingsCoordinator : IInteractionSettings
             SettingsService.NormalizeWidgetSnapSpacing(shell.WidgetSnapSpacing),
             _settings.Settings.FileWidget.DoubleClickToOpen,
             shell.KeepWidgetsVisibleOnShowDesktop,
-            _settings.Settings.FileWidget.FileItemSystemContextMenuEnabled);
+            _settings.Settings.FileWidget.FileItemSystemContextMenuEnabled,
+            shell.WidgetSizeSnapEnabled);
     }
 
     public void SetAutoStart(bool value)
@@ -143,6 +145,15 @@ public sealed class InteractionSettingsCoordinator : IInteractionSettings
         WidgetShellSettingsSlice shell = _settings.Settings.WidgetShell;
         if (shell.ResizeSnapEnabled == value) return;
         shell.ResizeSnapEnabled = value;
+        _settings.SaveDebounced();
+    }
+
+    public void SetWidgetSizeSnapEnabled(bool value)
+    {
+        ThrowIfStopped();
+        WidgetShellSettingsSlice shell = _settings.Settings.WidgetShell;
+        if (shell.WidgetSizeSnapEnabled == value) return;
+        shell.WidgetSizeSnapEnabled = value;
         _settings.SaveDebounced();
     }
 

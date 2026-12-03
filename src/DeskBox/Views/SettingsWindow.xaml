@@ -1100,6 +1100,18 @@
                                     </toolkit:SettingsExpander.Items>
                                 </toolkit:SettingsExpander>
 
+                                <toolkit:SettingsCard
+                                    HorizontalContentAlignment="Right"
+                                    IsEnabled="{Binding SnapEnabled}"
+                                    svc:Localized.DescriptionKey="Settings.SizeSnap.Description"
+                                    svc:Localized.HeaderKey="Settings.SizeSnap.Title">
+                                    <ToggleSwitch svc:Localized.AutomationNameKey="Settings.SizeSnap.Title"
+                                        MinWidth="0"
+                                        IsOn="{Binding SizeSnapEnabled, Mode=TwoWay}"
+                                        OffContent=""
+                                        OnContent="" />
+                                </toolkit:SettingsCard>
+
                                 <toolkit:SettingsExpander
                                     Description="{Binding HoverButtonActionsSummary}"
                                     HorizontalContentAlignment="Stretch"

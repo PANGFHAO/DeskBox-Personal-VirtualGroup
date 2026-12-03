@@ -536,6 +536,9 @@ public sealed class AppSettings
     /// <inheritdoc cref="WidgetShellSettingsSlice.ResizeSnapEnabled"/>
     public bool ResizeSnapEnabled { get => WidgetShell.ResizeSnapEnabled; set => WidgetShell.ResizeSnapEnabled = value; }
 
+    /// <inheritdoc cref="WidgetShellSettingsSlice.WidgetSizeSnapEnabled"/>
+    public bool WidgetSizeSnapEnabled { get => WidgetShell.WidgetSizeSnapEnabled; set => WidgetShell.WidgetSizeSnapEnabled = value; }
+
     /// <inheritdoc cref="WidgetShellSettingsSlice.WidgetSnapSpacing"/>
     public double WidgetSnapSpacing { get => WidgetShell.WidgetSnapSpacing; set => WidgetShell.WidgetSnapSpacing = value; }
 

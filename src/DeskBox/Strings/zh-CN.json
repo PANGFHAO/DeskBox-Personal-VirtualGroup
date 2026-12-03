@@ -883,6 +883,8 @@
   "Settings.DoubleClick.Description": "关闭后单击即可打开",
   "Settings.ResizeSnap.Title": "格子吸附",
   "Settings.ResizeSnap.Description": "移动或调整格子大小时，自动对齐到屏幕边缘及其他格子",
+  "Settings.SizeSnap.Title": "远程宽高对齐",
+  "Settings.SizeSnap.Description": "缩放格子时，宽或高会吸附成与其他格子相同的尺寸（即使相隔很远）；同一行/列的相邻格子仍可对齐边线；可单独关闭。",
   "Settings.ResizeSnap.InfoTip.Title": "整体移动多个格子",
   "Settings.ResizeSnap.InfoTip.Description": "**按住 Ctrl**：拖动标题栏可整体移动当前显示器上的全部格子。",
   "Settings.WidgetSnap.Spacing.Title": "格子间距",

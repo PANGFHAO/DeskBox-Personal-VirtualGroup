@@ -883,6 +883,8 @@
   "Settings.DoubleClick.Description": "عند إيقاف التشغيل، يتم فتح العناصر بنقرة واحدة",
   "Settings.ResizeSnap.Title": "محاذاة عناصر واجهة المستخدم",
   "Settings.ResizeSnap.Description": "محاذاة تلقائية أثناء السحب أو تغيير الحجم.",
+  "Settings.SizeSnap.Title": "Remote size alignment",
+  "Settings.SizeSnap.Description": "While resizing, the box width or height can snap to another box's size even when the two boxes are far apart. Can be turned off independently.",
   "Settings.ResizeSnap.InfoTip.Title": "نقل أدوات كثيرة معًا",
   "Settings.ResizeSnap.InfoTip.Description": "**اضغط Ctrl باستمرار**: اسحب شريط العنوان لنقل كل الأدوات على الشاشة الحالية معًا.",
   "Settings.WidgetSnap.Spacing.Title": "تباعد العناصر",

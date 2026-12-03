@@ -114,6 +114,7 @@ internal static class SettingsSearchCatalog
         new("Interaction", "Settings.Displays.Title", "Settings.Displays.Description"),
         new("Interaction", "Settings.ResizeSnap.Title", "Settings.ResizeSnap.Description"),
         new("Interaction", "Settings.WidgetSnap.Spacing.Title", "Settings.WidgetSnap.Spacing.Description"),
+        new("Interaction", "Settings.SizeSnap.Title", "Settings.SizeSnap.Description"),
         new("Interaction", "Settings.Interaction.Hover.Title", null),
         new("Interaction", "Settings.Interaction.Hover.ButtonsHeader", "Settings.Interaction.Hover.Description"),
         new("Interaction", "Settings.CollapseBehavior.Title", null),

@@ -883,6 +883,8 @@
   "Settings.DoubleClick.Description": "বন্ধ হলে, একক-ক্লিক আইটেম খোলে",
   "Settings.ResizeSnap.Title": "উইজেট স্ন্যাপিং",
   "Settings.ResizeSnap.Description": "সরানো বা আকার বদলানোর সময় স্বয়ংক্রিয়ভাবে স্ন্যাপ করে।",
+  "Settings.SizeSnap.Title": "Remote size alignment",
+  "Settings.SizeSnap.Description": "While resizing, the box width or height can snap to another box's size even when the two boxes are far apart. Can be turned off independently.",
   "Settings.ResizeSnap.InfoTip.Title": "একসাথে অনেক উইজেট সরান",
   "Settings.ResizeSnap.InfoTip.Description": "**Ctrl চেপে ধরে রাখুন**: শিরোনাম টেনে বর্তমান পর্দার সব উইজেট একসাথে সরানো যায়।",
   "Settings.WidgetSnap.Spacing.Title": "উইজেট ব্যবধান",

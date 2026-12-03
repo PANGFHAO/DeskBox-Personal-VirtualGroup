@@ -80,7 +80,7 @@ public sealed class InteractionSettingsEditorTests : IDisposable
 
         Assert.Equal(WidgetLayerModes.Dynamic, editor.LayerMode);
         Assert.True(editor.IsDynamicLayerMode);
-        Assert.Equal(DynamicClickRaiseScopes.Group, editor.ClickRaiseScope);
+        Assert.Equal(DynamicClickRaiseScopes.Single, editor.ClickRaiseScope);
         Assert.Equal(SettingsService.MaxWidgetSnapSpacing, editor.SnapSpacing);
     }
 
@@ -92,7 +92,7 @@ public sealed class InteractionSettingsEditorTests : IDisposable
         settings.SettingsChanged += () => notified++;
 
         editor.LayerMode = WidgetLayerModes.DesktopPinned;
-        editor.ClickRaiseScope = DynamicClickRaiseScopes.Single;
+        editor.ClickRaiseScope = DynamicClickRaiseScopes.Group;
         editor.SnapEnabled = false;
         editor.SnapSpacing = 14d;
         editor.FileOpenMethod = FileOpenMethods.SingleClick;
@@ -101,7 +101,7 @@ public sealed class InteractionSettingsEditorTests : IDisposable
         WidgetShellSettingsSlice shell = settings.Settings.WidgetShell;
         Assert.Equal(WidgetLayerModes.DesktopPinned, shell.WidgetLayerMode);
         Assert.False(editor.IsDynamicLayerMode);
-        Assert.Equal(DynamicClickRaiseScopes.Single, shell.DynamicClickRaiseScope);
+        Assert.Equal(DynamicClickRaiseScopes.Group, shell.DynamicClickRaiseScope);
         Assert.False(shell.ResizeSnapEnabled);
         Assert.Equal(14d, shell.WidgetSnapSpacing);
         Assert.False(settings.Settings.FileWidget.DoubleClickToOpen);

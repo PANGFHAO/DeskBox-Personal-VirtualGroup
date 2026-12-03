@@ -85,8 +85,14 @@ public sealed partial class FileSurfaceContent
 
     private void ItemsView_SizeChangedForRenderWindow(
         object sender,
-        Microsoft.UI.Xaml.SizeChangedEventArgs e) =>
+        Microsoft.UI.Xaml.SizeChangedEventArgs e)
+    {
         EnsureRenderWindowCoversViewport(sender as ListViewBase);
+        if (ReferenceEquals(sender, ItemsGrid))
+        {
+            ApplyIconGridHorizontalCentering();
+        }
+    }
 
     private void ViewModel_PropertyChangedForRenderWindow(
         object? sender,

@@ -24,7 +24,8 @@ namespace DeskBox.Features.Interaction;
     nameof(ShowDesktopBehavior),
     nameof(SnapEnabled),
     nameof(SnapSpacing),
-    nameof(SnapSpacingText)
+    nameof(SnapSpacingText),
+    nameof(SizeSnapEnabled)
 ], [])]
 public sealed partial class InteractionSettingsViewModel
 {

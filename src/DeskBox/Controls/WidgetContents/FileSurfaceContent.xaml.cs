@@ -1037,6 +1037,7 @@ public sealed partial class FileSurfaceContent :
         SyncActiveItemsViewSource();
         DispatcherQueue.TryEnqueue(() =>
         {
+            ApplyIconGridHorizontalCentering();
             ListViewBase activeView =
                 ViewModel.IconViewVisibility == Visibility.Visible
                     ? ItemsGrid
@@ -2031,19 +2032,61 @@ public sealed partial class FileSurfaceContent :
 
             if (ViewModel.IsVirtualGroup)
             {
+                // WinUI does not deliver the routed Drop for a same-ListView
+                // drag, so the in-box reorder is committed from the release
+                // recovery exactly like managed widgets. Without this the
+                // virtual-group reorder preview would be rolled back.
+                bool reorderRecoveryAllowed = ShouldRecoverUnhandledSourceDrop(
+                    dropResult, handledAsStackMembership);
+                if (reorderRecoveryAllowed && fromStackPopover &&
+                    TryCompleteReleasedStackPopoverReorder(
+                        movedPaths,
+                        handledAsStackMembership))
+                {
+                    handledAsStackMembership = true;
+                }
+                else if (reorderRecoveryAllowed && !fromStackPopover &&
+                    _isSurfaceReorderDragActive &&
+                    _surfaceReorderHasLastPosition &&
+                    CompleteReleasedDragSession())
+                {
+                    handledAsStackMembership = true;
+                }
+
                 // Dropped outside this surface (desktop or another window):
                 // release the references only. Never a Move, never a
                 // reconciliation that could prune the stored paths.
+                bool hasDesktopCursor =
+                    Win32Helper.GetCursorPos(out Win32Helper.POINT desktopCursor);
+                bool allOnDesktop = movedPaths.Length > 0 &&
+                    movedPaths.All(VirtualGroupDesktopVisibility.IsOnDesktop);
+                bool releaseOnDesktop = allOnDesktop &&
+                    hasDesktopCursor &&
+                    DesktopBlankHitTest.IsBlankDesktopPoint(desktopCursor);
                 if (!fromStackPopover &&
-                    !handledAsStackMembership &&
-                    !_isSurfaceReorderDragActive &&
                     movedPaths.Length > 0 &&
-                    (movedPaths.All(VirtualGroupDesktopVisibility.IsOnDesktop)
-                        ? Win32Helper.GetCursorPos(out Win32Helper.POINT cursor) &&
-                          DesktopBlankHitTest.IsBlankDesktopPoint(cursor)
-                        : dropResult != DataPackageOperation.None))
+                    (releaseOnDesktop ||
+                     (!allOnDesktop &&
+                      !handledAsStackMembership &&
+                      !_isSurfaceReorderDragActive &&
+                      dropResult != DataPackageOperation.None)))
                 {
+                    if (releaseOnDesktop)
+                    {
+                        // The in-box reorder preview may still be active after
+                        // leaving the surface; the desktop release wins.
+                        PersistSurfaceReorder();
+                    }
+
                     ViewModel.ReleaseVirtualPaths(movedPaths);
+                    if (releaseOnDesktop)
+                    {
+                        ViewModel.PlaceReleasedDesktopIcons(
+                            movedPaths,
+                            desktopCursor.X,
+                            desktopCursor.Y);
+                    }
+
                     UpdateEmptyState();
                 }
 
@@ -4530,7 +4573,8 @@ public sealed partial class FileSurfaceContent :
             string.IsNullOrWhiteSpace(ViewModel.CurrentFolderPath) ||
             AreAllSourcesAlreadyInDestinationLexically(
                 paths,
-                ViewModel.CurrentFolderPath);
+                ViewModel.CurrentFolderPath) ||
+            ViewModel.AreAllVirtualReferences(paths);
         bool isInternalReorder =
             string.Equals(
                 TryGetString(

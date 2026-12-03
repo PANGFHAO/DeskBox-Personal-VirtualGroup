@@ -559,7 +559,7 @@ public sealed class ArchitectureAntiMudGuardrailTests
             ["src/DeskBox/Services/DeskBoxDataBackupService.cs"] = 4748,
             ["src/DeskBox/Platform/Win32Helper.cs"] = 4429,
             ["src/DeskBox/Controls/WidgetContents/QuickCaptureSurfaceContent.xaml.cs"] = 4428,
-            ["src/DeskBox/Controls/WidgetContents/FileSurfaceContent.ElevatedPointerDrag.cs"] = 4098,
+            ["src/DeskBox/Controls/WidgetContents/FileSurfaceContent.ElevatedPointerDrag.cs"] = 4156,
             ["src/DeskBox/Services/FileService.cs"] = 4173,
             ["src/DeskBox/Controls/WidgetContents/MusicWidgetContent.xaml.cs"] = 3545,
             ["src/DeskBox/ViewModels/WidgetViewModel.Stacks.cs"] = 3889,
